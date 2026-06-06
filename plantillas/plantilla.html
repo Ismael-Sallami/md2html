@@ -6,7 +6,6 @@
     <title>{{TITULO}}</title>
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script>hljs.highlightAll();</script>
     
@@ -16,28 +15,49 @@
           inlineMath: [['$', '$'], ['\\(', '\\)']],
           displayMath: [['$$', '$$'], ['\\[', '\\]']],
           processEscapes: true
+        },
+        options: {
+          ignoreHtmlClass: 'tex2jax_ignore',
+          processHtmlClass: 'tex2jax_process'
         }
       };
     </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <style>
+      :root {
+        --bg-color: #eef2f9;
+        --text-color: #333;
+        --card-bg: #fff;
+        --border-color: #ddd;
+        --primary-color: #1d4ed8;
+        --hover-color: #1e3a8a;
+      }
+
       body {
         font-family: "Segoe UI", "Palatino Linotype", serif;
-        background-color: #f0f2f5;
-        color: #333;
+        background-color: var(--bg-color);
+        color: var(--text-color);
         line-height: 1.6;
         padding: 20px;
         font-size: 18px;
         max-width: 900px;
         margin: 0 auto;
       }
+
       h1 {
         text-align: center;
-        color: #007bff;
+        color: var(--primary-color);
         margin-bottom: 10px;
       }
+      
+      h2 {
+        color: var(--primary-color);
+        margin-top: 40px;
+        border-bottom: 2px solid var(--primary-color);
+        padding-bottom: 10px;
+      }
+
       .author {
         text-align: center;
         margin-bottom: 20px;
@@ -46,85 +66,114 @@
         color: #666;
       }
       
-      /* Cajas de Preguntas */
       .question {
-        background: #fff;
-        border: 1px solid #ddd;
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
         border-radius: 8px;
-        padding: 20px;
+        padding: 20px 42px 20px 20px;
         margin-bottom: 25px;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
         transition: transform 0.2s, box-shadow 0.2s;
-        overflow-wrap: break-word;
+        overflow-wrap: break-word; 
+        position: relative;
       }
       .question:hover {
         transform: translateY(-2px);
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
       }
 
-      /* Estados de corrección */
-      .correct {
-        border-color: #28a745;
-        background-color: #d4edda;
+      .correct   { border-color: #1e7e34; background-color: #cdeccd; }
+      .partial   { border-color: #c79100; background-color: #fff0bf; }
+      .incorrect { border-color: #c12a37; background-color: #f7c9ce; }
+      .correct::before, .partial::before, .incorrect::before {
+        position: absolute; top: 12px; right: 14px;
+        font-weight: 700; font-size: 1.15rem; line-height: 1;
       }
-      .partial {
-        border-color: #ffc107;
-        background-color: #fff3cd;
-      }
-      .incorrect {
-        border-color: #dc3545;
-        background-color: #f8d7da;
-      }
+      .correct::before   { content: "\2713"; color: #1e7e34; }
+      .incorrect::before { content: "\2717"; color: #c12a37; }
+      .partial::before   { content: "!"; color: #9a6b00; }
 
-      /* Elementos internos */
       .enunciado { margin-bottom: 15px; }
       .enunciado-bloque { display: flex; gap: 10px; margin-bottom: 15px; }
       .enunciado-bloque .num { font-weight: bold; min-width: 25px; }
       
-      ol { padding-left: 20px; }
-      li { margin-bottom: 8px; list-style-type: lower-alpha; }
+      ol { padding-left: 0; list-style: none; }
+      li { margin-bottom: 10px; position: relative; }
       
-      /* Opciones */
-      .opcion-linea {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
+      .opcion-linea, .opcion-bloque {
+        display: block;      
+        padding-left: 35px;  
+        position: relative;
         cursor: pointer;
+        min-height: 24px;   
       }
-      .opcion-bloque {
-        display: block;
-        margin-left: 5px;
-      }
-      .opcion-bloque > div {
-        display: inline-block;
-        vertical-align: top;
-        margin-left: 8px;
-        max-width: 90%;
-      }
-      
-      input[type="checkbox"] {
+
+      .opcion-linea input[type="checkbox"], 
+      .opcion-bloque input[type="checkbox"] {
+        position: absolute;
+        left: 0;
+        top: 2px;
         transform: scale(1.3);
-        margin-right: 8px;
+        margin: 0;
         cursor: pointer;
       }
 
-      /* Imágenes y Tablas responsive */
+      .opcion-linea label, .opcion-linea span, .opcion-bloque div {
+        display: inline; 
+      }
+
+      mjx-container { font-size: 110% !important; }
+      
       img { max-width: 100%; height: auto; border-radius: 4px; }
       table { border-collapse: collapse; width: 100%; margin: 10px 0; overflow-x: auto; display: block; }
       th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
       th { background-color: #f8f9fa; }
 
-      /* Botones y Panel Info */
+      .btn-explicacion {
+        background-color: transparent;
+        color: var(--primary-color);
+        border: 1px solid var(--primary-color);
+        padding: 6px 12px;
+        margin: 10px 0 0 0;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .btn-explicacion:hover {
+        background-color: var(--primary-color);
+        color: #fff;
+      }
+      .explicacion {
+        margin-top: 12px;
+        padding: 12px 16px;
+        border-left: 4px solid var(--primary-color);
+        background-color: rgba(29, 78, 216, 0.07);
+        border-radius: 4px;
+        font-size: 0.96em;
+      }
+      .dark-mode .btn-explicacion {
+        color: #93c5fd;
+        border-color: #93c5fd;
+      }
+      .dark-mode .btn-explicacion:hover {
+        background-color: #93c5fd;
+        color: #121212;
+      }
+      .dark-mode .explicacion {
+        background-color: rgba(147, 197, 253, 0.1);
+        border-left-color: #93c5fd;
+      }
+
       .info-box {
-        background: #fff;
-        border: 1px solid #ddd;
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
       }
       button {
-        background-color: #007bff;
+        background-color: var(--primary-color);
         color: white;
         border: none;
         padding: 10px 15px;
@@ -134,66 +183,46 @@
         font-size: 14px;
         transition: background 0.3s;
       }
-      button:hover { background-color: #0056b3; }
+      button:hover { background-color: var(--hover-color); }
       .extra-buttons-grid {
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
         margin-top: 15px;
       }
-
-      /* Modo Oscuro */
-      body.dark-mode {
-        background-color: #121212;
-        color: #e0e0e0;
+      
+      .instrucciones-extra ul {
+        padding-left: 20px;
+        margin-top: 10px;
+        font-size: 0.95em;
+        color: #555;
       }
-      .dark-mode .question, .dark-mode .info-box {
-        background-color: #1e1e1e;
-        border-color: #444;
+      .instrucciones-extra li {
+        margin-bottom: 5px;
+      }
+
+      body.dark-mode {
+        --bg-color: #121212;
+        --text-color: #e0e0e0;
+        --card-bg: #1e1e1e;
+        --border-color: #444;
+        --primary-color: #374151;
+        --hover-color: #4b5563;
       }
       .dark-mode .author { color: #aaa; }
       .dark-mode th { background-color: #333; }
-      .dark-mode button { background-color: #374151; }
-      .dark-mode button:hover { background-color: #4b5563; }
-      
-      .dark-mode .correct { background-color: #064e3b !important; border-color: #059669; }
-      .dark-mode .partial { background-color: #451a03 !important; border-color: #d97706; }
-      .dark-mode .incorrect { background-color: #450a0a !important; border-color: #dc2626; }
+      .dark-mode .correct { background-color: #0c5132 !important; border-color: #2ea44f; }
+      .dark-mode .partial { background-color: #5a3d00 !important; border-color: #d9a400; }
+      .dark-mode .incorrect { background-color: #5e1620 !important; border-color: #f06070; }
+      .dark-mode .correct::before { color: #5ce08a; }
+      .dark-mode .incorrect::before { color: #ff8a8a; }
+      .dark-mode .partial::before { color: #ffce5a; }
+      .dark-mode .instrucciones-extra ul { color: #bbb; }
 
-      /* Impresión */
       @media print {
-        body { background: white; color: black; max-width: 100%; }
+        body { background: white; color: black; max-width: 100%; padding: 0; }
         .question { page-break-inside: avoid; border: none; box-shadow: none; padding: 0; margin-bottom: 20px; }
         .info-box, button, #extra-buttons { display: none !important; }
-      }
-
-      /* Bloque de corrección para MathJax y Flexbox */
-
-      /* Evita que los símbolos se separen dentro de las etiquetas de opción */
-      .opcion-linea, .opcion-bloque {
-          display: flex !important; 
-          align-items: flex-start !important; /* Alinea al inicio para fórmulas altas */
-          gap: 10px;
-      }
-
-      /* Fuerza a MathJax a no dividirse ni heredar espacios del flexbox */
-      mjx-container {
-          display: inline-block !important;
-          margin: 0 4px !important;
-          vertical-align: middle;
-          line-height: 0;
-      }
-
-      /* Evita el colapso vertical (lo que pasa en tu segunda imagen) */
-      .opcion-linea label, .opcion-linea span, .opcion-bloque div {
-          white-space: normal; 
-          word-wrap: break-word;
-      }
-
-      /* Asegura que el checkbox no se mueva de su sitio */
-      input[type="checkbox"] {
-          flex-shrink: 0;
-          margin-top: 5px; /* Ajuste manual para centrar con la primera línea de texto */
       }
     </style>
   </head>
@@ -203,18 +232,21 @@
 
     <div class="info-box">
       <p>{{DESCRIPCION}}</p>
-      {{LISTA_INFO}}
+      
+      <div class="instrucciones-extra">
+        {{LISTA_INFO}}
+      </div>
       
       <button id="toggleMenuBtn" onclick="toggleMenu()">Mostrar menú de opciones</button>
       
       <div id="extra-buttons" class="extra-buttons-grid" style="display: none">
-        <button onclick="shuffleQuestions()">🔀 Desordenar preguntas</button>
-        <button onclick="showCorrectAnswers()">👁️ Ver soluciones</button>
-        <button onclick="resetAnswers()">🔄 Reiniciar</button>
-        <button onclick="toggleModo()" id="modoBtn">🌙 Modo oscuro</button>
-        <button onclick="toggleMostrarIncorrectas()" id="toggleIncorrectasBtn">❌ Mostrar fallos</button>
-        <button onclick="activarModoExamen()">📝 Modo Examen</button>
-        <button onclick="window.print()">🖨️ Imprimir / PDF</button>
+        <button onclick="shuffleQuestions()">Desordenar preguntas</button>
+        <button onclick="showCorrectAnswers()">Ver soluciones</button>
+        <button onclick="resetAnswers()">Reiniciar</button>
+        <button onclick="toggleModo()" id="modoBtn">Modo oscuro</button>
+        <button onclick="toggleMostrarIncorrectas()" id="toggleIncorrectasBtn">Mostrar fallos</button>
+        <button onclick="activarModoExamen()">Modo examen</button>
+        <button onclick="window.print()">Imprimir / PDF</button>
       </div>
     </div>
 
@@ -223,7 +255,6 @@
     </div>
 
     <script>
-      // LOGICA JAVASCRIPT
       function toggleMenu() {
         const menu = document.getElementById("extra-buttons");
         const btn = document.getElementById("toggleMenuBtn");
@@ -236,20 +267,31 @@
         }
       }
 
+      function toggleExplicacion(id) {
+        const exp = document.getElementById("exp-" + id);
+        if (!exp) return;
+        const btn = exp.previousElementSibling;
+        if (exp.style.display === "none") {
+          exp.style.display = "block";
+          if (btn) btn.textContent = "Ocultar explicación";
+        } else {
+          exp.style.display = "none";
+          if (btn) btn.textContent = "Ver explicación";
+        }
+      }
+
       function toggleModo() {
         document.body.classList.toggle("dark-mode");
         const btn = document.getElementById("modoBtn");
-        btn.textContent = document.body.classList.contains("dark-mode") ? "☀️ Modo claro" : "🌙 Modo oscuro";
+        btn.textContent = document.body.classList.contains("dark-mode") ? "Modo claro" : "Modo oscuro";
       }
 
-      // Corrección interactiva
       document.querySelectorAll(".question").forEach((q) => {
         const correct = q.dataset.correct.split(",").map(Number);
         const checkboxes = q.querySelectorAll('input[type="checkbox"]');
         
         checkboxes.forEach((cb) => {
           cb.addEventListener("change", () => {
-            // Si estamos en modo examen, no corregir al instante
             if (document.body.classList.contains('modo-examen')) return;
 
             const checked = Array.from(checkboxes).map((c, i) => (c.checked ? i : null)).filter((i) => i !== null);
@@ -274,15 +316,16 @@
       function shuffleQuestions() {
         const container = document.getElementById("questions-container");
         const questions = Array.from(container.children);
+        const realQuestions = questions.filter(el => el.classList.contains('question'));
+        
+        if(document.querySelector('h2')) {
+            alert("Atención: Al desordenar con secciones activas, las preguntas se mezclarán entre todas las secciones visualmente.");
+        }
+        
         for (let i = questions.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           container.appendChild(questions[j]);
         }
-        // Renumerar visualmente
-        questions.forEach((q, idx) => {
-            const num = q.querySelector(".num") || q.querySelector("strong");
-            if(num) num.textContent = (idx + 1) + ".";
-        });
       }
 
       function showCorrectAnswers() {
@@ -295,6 +338,12 @@
           });
           q.classList.remove("partial", "incorrect");
           q.classList.add("correct");
+          const exp = q.querySelector(".explicacion");
+          if (exp) {
+            exp.style.display = "block";
+            const btn = exp.previousElementSibling;
+            if (btn) btn.textContent = "Ocultar explicación";
+          }
         });
       }
 
@@ -303,7 +352,6 @@
           q.querySelectorAll('input').forEach(cb => cb.checked = false);
           q.classList.remove('correct', 'partial', 'incorrect');
         });
-        // Si hay resumen o botón de examen, limpiarlos
         const resumen = document.getElementById('resumen-examen');
         if(resumen) resumen.remove();
         document.body.classList.remove('modo-examen');
@@ -316,7 +364,6 @@
         const btn = document.getElementById('toggleIncorrectasBtn');
         const preguntas = document.querySelectorAll('.question');
         
-        // Verificar si se ha corregido algo
         const hayCorregidas = Array.from(preguntas).some(q => q.classList.contains('incorrect') || q.classList.contains('correct'));
         if(!hayCorregidas) {
             alert("Responde y corrige algunas preguntas primero.");
@@ -332,18 +379,16 @@
           btn.textContent = 'Mostrar todas';
         } else {
           preguntas.forEach(q => q.style.display = 'block');
-          btn.textContent = '❌ Mostrar fallos';
+          btn.textContent = 'Mostrar fallos';
         }
         showingIncorrect = !showingIncorrect;
       }
 
-      // --- MODO EXAMEN ---
       function activarModoExamen() {
         resetAnswers();
         document.body.classList.add('modo-examen');
-        alert("Modo Examen: Las respuestas no se corregirán hasta que pulses 'Corregir Examen' al final.");
+        alert("Modo Examen activo. Las respuestas no se validarán hasta finalizar.");
         
-        // Crear botón de corregir al final
         if(!document.getElementById('btn-corregir-examen')){
             const btn = document.createElement('button');
             btn.id = 'btn-corregir-examen';
@@ -388,17 +433,17 @@
         });
 
         const total = preguntas.length;
-        const nota = ((correctas + (parciales * 0.5)) / total) * 10;
+        const nota = total > 0 ? ((correctas + (parciales * 0.5)) / total) * 10 : 0;
         
         const resumenHTML = `
-            <div id="resumen-examen" class="info-box" style="margin-top:20px; border-color: #007bff;">
-                <h3>Resultados del Examen</h3>
+            <div id="resumen-examen" class="info-box" style="margin-top:20px; border-color: var(--primary-color);">
+                <h3>Resultados del examen</h3>
                 <p><strong>Nota: ${nota.toFixed(2)} / 10</strong></p>
                 <ul>
-                    <li>✅ Correctas: ${correctas}</li>
-                    <li>⚠️ Parciales: ${parciales}</li>
-                    <li>❌ Incorrectas: ${incorrectas}</li>
-                    <li>⚪ Sin responder: ${sin_responder}</li>
+                    <li>Correctas: ${correctas}</li>
+                    <li>Parciales: ${parciales}</li>
+                    <li>Incorrectas: ${incorrectas}</li>
+                    <li>Sin responder: ${sin_responder}</li>
                 </ul>
             </div>
         `;
