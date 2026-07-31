@@ -1,0 +1,20 @@
+# virtual environments. This is the line that was missing: a whole venv, 1089
+# files of it, was committed for months.
+venv/
+.venv/
+env/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# generated for the web version, which keeps its own copy
+/templates.js
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/

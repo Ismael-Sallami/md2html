@@ -3,82 +3,70 @@
 export_templates_js.py
 ======================
 
-Genera `templates.js` para la web pública (conversor en el navegador) a partir
-de las plantillas de este repo. Es la *fuente única práctica*: las plantillas
-viven aquí como HTML/constante y este script las "exporta" embebidas como
-strings JavaScript para que la web no necesite hacer fetch (evita CORS y
-funciona también en file://).
+Genera `templates.js` para la web publica (el conversor que corre en el
+navegador) a partir de las plantillas de este repo. Aqui esta la fuente: el
+script las exporta embebidas como cadenas JavaScript para que la web no tenga
+que hacer fetch, lo que evita CORS y funciona tambien en file://.
 
 Uso:
     python3 scripts/export_templates_js.py [RUTA_SALIDA]
 
-Si no se pasa RUTA_SALIDA, se intenta escribir en la carpeta de la web
-(ElblogdeIsmael.github.io/md2html/js/templates.js) si existe, y si no, en
+Sin RUTA_SALIDA intenta escribir en la carpeta de la web
+(ElblogdeIsmael.github.io/md2html/js/templates.js) si existe, y si no en
 ./templates.js junto al repo.
 
-Cuando cambies una plantilla, vuelve a ejecutar este script y haz commit del
+Cuando cambies una plantilla, vuelve a ejecutar esto y haz commit del
 templates.js resultante en el repo de la web.
+
+@author Ismael Sallami Moreno
 """
-import os
-import re
-import sys
 import json
+import os
+import sys
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PLANTILLAS_DIR = os.path.join(REPO_DIR, "plantillas")
-MD2HTML_PY = os.path.join(REPO_DIR, "md2html.py")
+TEMPLATES_DIR = os.path.join(REPO_DIR, "src", "md2html", "templates")
 
-# clave JS -> (nombre visible, fichero en plantillas/ o None para PRO embebida)
+# clave JS -> (nombre visible, fichero en src/md2html/templates/)
 TEMAS = [
-    ("pro",       "PRO (Azul clásico)",  None),
-    ("navy",      "Navy (azul marino)",  "plantilla.html"),
-    ("burdeos",   "Burdeos académico",   "plantilla1.html"),
-    ("verde",     "Verde pizarra",       "plantilla2.html"),
-    ("indigo",    "Índigo",              "plantilla3.html"),
-    ("grafito",   "Grafito",             "plantilla4.html"),
-    ("ambar",     "Ámbar",               "plantilla5.html"),
-    ("academico", "Académico (paper)",   "plantilla6.html"),
-    ("terminal",  "Terminal oscuro",     "plantilla7.html"),
-    ("mono",      "Minimal mono",        "plantilla8.html"),
-    ("teal",      "Teal / menta",        "plantilla9.html"),
-    ("rosa",      "Rosa / magenta",      "plantilla10.html"),
+    ("pro",       "PRO (Azul clásico)",  "pro.html"),
+    ("navy",      "Navy (azul marino)",  "navy.html"),
+    ("burdeos",   "Burdeos académico",   "burgundy.html"),
+    ("verde",     "Verde pizarra",       "green.html"),
+    ("indigo",    "Índigo",              "indigo.html"),
+    ("grafito",   "Grafito",             "graphite.html"),
+    ("ambar",     "Ámbar",               "amber.html"),
+    ("academico", "Académico (paper)",   "academic.html"),
+    ("terminal",  "Terminal oscuro",     "terminal.html"),
+    ("mono",      "Minimal mono",        "mono.html"),
+    ("teal",      "Teal / menta",        "teal.html"),
+    ("rosa",      "Rosa / magenta",      "pink.html"),
 ]
 
 
-def leer_constante_pro():
-    """Extrae HTML_TEMPLATE_CONTENT de md2html.py (la plantilla PRO embebida)."""
-    with open(MD2HTML_PY, "r", encoding="utf-8") as f:
-        src = f.read()
-    m = re.search(r'HTML_TEMPLATE_CONTENT\s*=\s*r"""(.*?)"""', src, re.DOTALL)
-    if not m:
-        raise RuntimeError("No se encontró HTML_TEMPLATE_CONTENT en md2html.py")
-    return m.group(1)
-
-
 def leer_plantilla(fichero):
-    ruta = os.path.join(PLANTILLAS_DIR, fichero)
+    ruta = os.path.join(TEMPLATES_DIR, fichero)
     with open(ruta, "r", encoding="utf-8") as f:
         return f.read()
 
 
-def main():
-    pro_html = leer_constante_pro()
+def construir():
+    """Devuelve el contenido de templates.js como cadena."""
+    templates = {clave: leer_plantilla(fichero) for clave, _, fichero in TEMAS}
+    meta = [{"key": clave, "name": nombre} for clave, nombre, _ in TEMAS]
 
-    templates = {}
-    meta = []
-    for clave, nombre, fichero in TEMAS:
-        html = pro_html if fichero is None else leer_plantilla(fichero)
-        templates[clave] = html
-        meta.append({"key": clave, "name": nombre})
-
-    # JSON es válido como literal JS (strings con \n escapados, etc.)
-    body = (
+    # JSON es valido como literal JS (cadenas con \n escapados, etc.)
+    return (
         "// === AUTO-GENERADO por scripts/export_templates_js.py (repo md2html) ===\n"
         "// No editar a mano: regenera con  python3 scripts/export_templates_js.py\n"
         "// y copia el resultado al repo de la web.\n"
         "window.MD2HTML_TEMPLATES = " + json.dumps(templates, ensure_ascii=False) + ";\n"
         "window.MD2HTML_TEMAS = " + json.dumps(meta, ensure_ascii=False) + ";\n"
     )
+
+
+def main():
+    body = construir()
 
     if len(sys.argv) > 1:
         out = sys.argv[1]
@@ -90,7 +78,7 @@ def main():
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         f.write(body)
-    print(f"templates.js escrito en: {out}  ({len(templates)} plantillas)")
+    print(f"templates.js escrito en: {out}  ({len(TEMAS)} plantillas)")
 
 
 if __name__ == "__main__":

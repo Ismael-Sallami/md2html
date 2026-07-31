@@ -71,14 +71,14 @@
     - ( ) No hace nada
     - ( ) Es un comentario
 
-4. ![audio](audios/audio1.mp3)
+4. ![audio](media/audio1.mp3)
 
 - (x) Opción correcta
 - ( ) Opción incorrecta
 
 1. ¿Qué muestra este vídeo ?
 
-![video](videos/video1.mp4)
+![video](media/video1.mp4)
 
 - (x) Muestra una animación
 - ( ) Es un audio
@@ -88,7 +88,7 @@
 
 5. Observa la siguiente imagen y tabla:
 
-![Diagrama](images/ugr-rojo.png)
+![Diagrama](media/ugr-rojo.png)
 
 | Protocolo | Capa OSI |
 |-----------|----------|

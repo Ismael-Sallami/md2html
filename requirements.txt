@@ -1,0 +1,5 @@
+# The conversion needs one library.
+markdown>=3.5
+
+# The window uses tkinter, which ships with Python but is a separate package on
+# Debian and Ubuntu:  sudo apt install python3-tk

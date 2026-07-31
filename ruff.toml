@@ -1,0 +1,7 @@
+# Lint rules the CI enforces. The core set: pyflakes for real dead code and
+# pycodestyle for layout. The tool is a small desktop app, not a library, so the
+# stricter families would only add noise.
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "I"]

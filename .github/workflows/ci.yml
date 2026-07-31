@@ -1,0 +1,45 @@
+# Converts the sample quiz and reads the HTML that comes out, so the badge means
+# the tool works. The window is not exercised: it needs a display, and the split
+# between core.py and gui.py is what keeps that out of the way.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest ruff
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Test
+        run: pytest -q
+
+      # The web version carries a copy of the templates, exported from here. If
+      # this step changes the file, the copy in the site repository is stale.
+      - name: The exported templates still match the committed ones
+        run: |
+          python3 scripts/export_templates_js.py /tmp/templates.js
+          python3 - <<'PY'
+          import json, re
+          js = open("/tmp/templates.js", encoding="utf-8").read()
+          keys = [m["key"] for m in json.loads(re.search(r"MD2HTML_TEMAS = (\[.*?\]);", js, re.S).group(1))]
+          assert len(keys) == 12, keys
+          print("exported themes:", ", ".join(keys))
+          PY

@@ -1,0 +1,133 @@
+"""Tests for the conversion, with no window in sight.
+
+They run over examples/questions.md, which is the file the README documents, so
+a change that breaks the documented syntax breaks a test.
+
+@author Ismael Sallami Moreno
+"""
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from md2html import core  # noqa: E402
+
+EXAMPLE = ROOT / "examples" / "questions.md"
+
+
+def convert(tmp_path, source=EXAMPLE, template=None, shuffle=False, sections=True):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    out = tmp_path / "quiz.html"
+    core.generar_html_final(str(source), str(out), "", sections, shuffle, template)
+    return out.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def quiz(tmp_path_factory):
+    return convert(tmp_path_factory.mktemp("quiz"))
+
+
+def test_core_needs_no_display():
+    """The point of the split: importing the conversion must not pull tkinter in."""
+    assert "tkinter" not in sys.modules
+
+
+def test_every_question_in_the_example_is_rendered(quiz):
+    assert quiz.count('class="question"') == 8
+
+
+def test_questions_are_renumbered_in_order(quiz):
+    # The source repeats numbers on purpose (1, 2, 3, 4, 2, 3, 4, 1). The tool
+    # ignores them and numbers the output ascending.
+    numbers = re.findall(r'<div class="enunciado"><strong>(\d+)\.</strong>', quiz)
+    assert numbers == [str(n) for n in range(1, 9)]
+
+
+def test_the_right_option_is_the_one_marked_with_x(quiz):
+    # Question 2 of the example marks the second option, index 1.
+    block = re.search(r'<div class="question" id="q2"[^>]*data-correct="([^"]*)"', quiz)
+    assert block.group(1) == "1"
+    # Question 3 is multiple choice: two options carry the (x).
+    block = re.search(r'<div class="question" id="q3"[^>]*data-correct="([^"]*)"', quiz)
+    assert block.group(1) == "0,1"
+
+
+def test_markdown_inside_an_option_survives(quiz):
+    assert "<strong>negritas</strong>" in quiz
+    assert "<code>código</code>" in quiz
+
+
+def test_a_fenced_code_block_loses_its_fence(quiz):
+    """Asserted gap, so the README cannot claim more than the tool does.
+
+    Options and statements are joined into a single line before Markdown runs,
+    and a fence needs its own lines. What comes out is inline <code> with the
+    language name inside it, never a <pre>. The README says to paste code as an
+    image for anything that has to look right.
+    """
+    assert "<code>python" in quiz
+    assert "<pre>" not in quiz
+
+
+def test_a_table_inside_an_option_stays_as_pipes(quiz):
+    """The same gap, seen from the other side: no <table> ever comes out."""
+    assert "| Lenguaje | Sintaxis" in quiz
+    assert "<table>" not in quiz
+
+
+def test_html_comments_become_sections_when_asked(tmp_path):
+    with_sections = convert(tmp_path / "a", sections=True)
+    without = convert(tmp_path / "b", sections=False)
+    assert "<h2" in with_sections
+    # With the option off the comments are dropped instead of becoming headings.
+    assert without.count("<h2") < with_sections.count("<h2")
+
+
+def test_an_explanation_produces_its_button(tmp_path):
+    source = tmp_path / "one.md"
+    source.write_text(
+        "# T\n\n"
+        "1. With an explanation\n\n"
+        "    - (x) Right\n"
+        "    - ( ) Wrong\n\n"
+        "    > Because of this.\n\n"
+        "2. Without one\n\n"
+        "    - (x) Right\n"
+        "    - ( ) Wrong\n",
+        encoding="utf-8",
+    )
+    out = convert(tmp_path / "exp", source=source)
+    # Counting the onclick and not the class: the class also appears in the
+    # template's stylesheet, where it says nothing about the questions.
+    assert out.count('onclick="toggleExplicacion(') == 1
+    assert "Because of this." in out
+
+
+def test_the_chosen_template_is_the_one_used(tmp_path):
+    default = convert(tmp_path / "pro")
+    terminal = convert(tmp_path / "term", template=core.ruta_plantilla("Terminal oscuro"))
+    assert default != terminal
+    # Same questions either way: only the shell around them changes.
+    assert default.count('class="question"') == terminal.count('class="question"')
+
+
+def test_every_theme_resolves_to_a_file_that_exists():
+    for name in core.TEMAS:
+        assert Path(core.ruta_plantilla(name)).is_file(), name
+
+
+def test_audio_and_video_still_come_out_as_images(quiz):
+    """A gap in the tool, asserted so the README cannot go stale.
+
+    The README documents `![audio](path)` and `![video](path)`, but nothing in
+    the code turns them into <audio> or <video>: they go through the Markdown
+    library and come out as <img>, which no browser can play. The day that is
+    implemented this test fails, and that is the reminder to fix the README.
+    """
+    assert '<img alt="audio" src="media/audio1.mp3" />' in quiz
+    assert '<img alt="video" src="media/video1.mp4" />' in quiz
+    assert "<audio" not in quiz and "<video" not in quiz
