@@ -54,6 +54,11 @@ turns into a button. Full syntax in [`docs/syntax.md`](docs/syntax.md).
 template's own JavaScript. Nothing is fetched at run time, so the result works from a USB
 stick, from a virtual campus or opened with `file://`.
 
+**Audio and video are a keyword, not a syntax.** `![audio](clip.mp3)` and
+`![video](clip.mp4)` become `<audio controls>` and `<video controls>`, which is what makes a
+listening exercise possible without the writer touching HTML. The alt text is the switch:
+anything else stays an image.
+
 **Twelve themes, one behaviour.** They differ in the palette and in nothing else, so
 choosing one never costs a feature. `src/md2html/templates/` is the source for both this
 tool and the web version: `scripts/export_templates_js.py` embeds them into the JavaScript
@@ -145,11 +150,7 @@ the twelve themes resolving to a file that exists.
 - Splitting the window off from the conversion is what made the tool testable at all. It is
   the same code as before; it just no longer needs a screen to run.
 - **Limitations:**
-  - **Audio and video do not work.** The syntax is documented and the keywords are read, but
-    nothing turns them into `<audio>` or `<video>`: they come out as `<img>` pointing at an
-    `.mp3`, which the browser cannot play. `tests/test_core.py` asserts it, so the day it is
-    implemented the test fails and the documentation gets corrected.
-  - **Tables and code blocks do not survive either.** Options are joined into a single line
+  - **Tables and code blocks do not survive.** Options are joined into a single line
     before Markdown runs, and both need lines of their own. A table comes out as pipes and a
     fenced block as inline `<code>`. Pasting them as an image is the way round it, and the
     tests assert this too.

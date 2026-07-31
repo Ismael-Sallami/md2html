@@ -95,16 +95,16 @@ Two dollar signs, not one.
 
 ## Audio and video
 
-The syntax is documented and the keywords `audio` and `video` are fixed:
+The keywords `audio` and `video` are fixed: they are what tells the converter to build a
+player instead of an image.
 
 ```md
 ![audio](media/audio1.mp3)
 ![video](media/video1.mp4)
 ```
 
-**It does not work yet.** Nothing in the code turns those into `<audio>` or `<video>`: they
-go through Markdown and come out as `<img>`, which no browser plays. `tests/test_core.py`
-asserts that, so the day it is implemented the test fails and this page gets fixed.
+They become `<audio controls>` and `<video controls>`, so the question can be a listening
+exercise or a clip to watch before answering. Any other alt text stays an image.
 
 ## Tables and code blocks
 

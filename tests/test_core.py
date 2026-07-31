@@ -120,14 +120,15 @@ def test_every_theme_resolves_to_a_file_that_exists():
         assert Path(core.ruta_plantilla(name)).is_file(), name
 
 
-def test_audio_and_video_still_come_out_as_images(quiz):
-    """A gap in the tool, asserted so the README cannot go stale.
+def test_audio_and_video_become_players(quiz):
+    """`![audio](x)` and `![video](x)` are the reason the alt keyword is fixed."""
+    assert '<audio controls src="media/audio1.mp3"></audio>' in quiz
+    assert '<video controls src="media/video1.mp4" style="max-width:100%"></video>' in quiz
+    # Nothing left pointing a browser at an mp3 through an <img>.
+    assert 'alt="audio"' not in quiz and 'alt="video"' not in quiz
 
-    The README documents `![audio](path)` and `![video](path)`, but nothing in
-    the code turns them into <audio> or <video>: they go through the Markdown
-    library and come out as <img>, which no browser can play. The day that is
-    implemented this test fails, and that is the reminder to fix the README.
-    """
-    assert '<img alt="audio" src="media/audio1.mp3" />' in quiz
-    assert '<img alt="video" src="media/video1.mp4" />' in quiz
-    assert "<audio" not in quiz and "<video" not in quiz
+
+def test_an_ordinary_image_is_left_alone(quiz):
+    """Only those two keywords are special. Every other alt stays an image."""
+    assert '<img alt="Diagrama" src="media/ugr-rojo.png" />' in quiz
+    assert '<img alt="GitHub Logo"' in quiz

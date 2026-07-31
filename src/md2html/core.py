@@ -41,6 +41,33 @@ def ruta_plantilla(nombre_tema):
 # 2. LÓGICA DE PROCESAMIENTO (BACKEND)
 # =======================================================
 
+_RE_IMG = re.compile(r'<img\s[^>]*?/?>')
+_RE_ATRIBUTO = r'{}="([^"]*)"'
+
+
+def _a_reproductor(etiqueta):
+    """Convierte un <img> con alt 'audio' o 'video' en su reproductor.
+
+    Markdown no sabe de multimedia: `![audio](x.mp3)` sale como un <img> que
+    apunta a un mp3 y que el navegador no puede reproducir. La palabra del alt
+    es lo que distingue el caso, y es fija por eso.
+
+    El estilo del video va en linea porque las plantillas no tienen CSS para el,
+    y sin limite un video grande se sale de la tarjeta de la pregunta.
+    """
+    alt = re.search(_RE_ATRIBUTO.format("alt"), etiqueta)
+    src = re.search(_RE_ATRIBUTO.format("src"), etiqueta)
+    if not alt or not src:
+        return etiqueta
+
+    tipo = alt.group(1).strip().lower()
+    if tipo == "audio":
+        return f'<audio controls src="{src.group(1)}"></audio>'
+    if tipo == "video":
+        return f'<video controls src="{src.group(1)}" style="max-width:100%"></video>'
+    return etiqueta
+
+
 def procesar_texto_md(texto_md):
     """Convierte Markdown a HTML básico usando la librería markdown"""
     try:
@@ -49,6 +76,8 @@ def procesar_texto_md(texto_md):
         # Una pregunta con sintaxis rara no debe tumbar el test entero: se deja
         # el texto tal cual y el resto se genera igual.
         html_out = texto_md
+
+    html_out = _RE_IMG.sub(lambda m: _a_reproductor(m.group(0)), html_out)
 
     if html_out.startswith('<p>') and html_out.endswith('</p>') and html_out.count('<p>') == 1:
         html_out = html_out[3:-4]
