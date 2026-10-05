@@ -1,15 +1,15 @@
-# md2html-testGenerator
+# md2html
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![Markdown](https://img.shields.io/badge/markdown-3.5-1a7f37)
-[![tests](https://img.shields.io/github/actions/workflow/status/Ismael-Sallami/md2html-testGenerator/ci.yml?branch=main&logo=github&label=tests)](https://github.com/Ismael-Sallami/md2html-testGenerator/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/github/actions/workflow/status/Ismael-Sallami/md2html/ci.yml?branch=main&logo=github&label=tests)](https://github.com/Ismael-Sallami/md2html/actions/workflows/ci.yml)
 ![license](https://img.shields.io/badge/license-MIT-4c1)
 
 Turns questions written in plain Markdown into a self-marking HTML quiz: it shuffles them,
 marks them, shows the explanations and runs from a single file with no server behind it.
 
 > There is a browser version, with nothing to install:
-> **[elblogdeismael.github.io/md2html](https://elblogdeismael.github.io/md2html/)** — drop
+> **[ismael-sallami.github.io/md2html](https://ismael-sallami.github.io/md2html/)** — drop
 > in a `.md`, pick a theme and download the quiz. It converts in your browser, so the file
 > never leaves your machine.
 
