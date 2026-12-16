@@ -5,9 +5,11 @@ imported and tested without a display.
 
 @author Ismael Sallami Moreno
 """
+import html
 import os
 import random
 import re
+import textwrap
 
 import markdown
 
@@ -68,8 +70,35 @@ def _a_reproductor(etiqueta):
     return etiqueta
 
 
+_RE_MATH = re.compile(r'\$\$.+?\$\$|(?<![\\$])\$(?!\$)[^$\n]+?(?<!\\)\$', re.DOTALL)
+
+
+def _proteger_formulas(texto_md):
+    """Saca las fórmulas $...$ y $$...$$ antes de pasar el texto por Markdown.
+
+    Markdown no sabe de LaTeX: `G_{k+1} ... G_k` lo convierte en cursiva y se
+    come las barras invertidas (`\\{`, `\\\\`), así que MathJax recibe una
+    fórmula rota. Cada fórmula se cambia por una marca neutra y se devuelve
+    intacta después.
+    """
+    formulas = []
+
+    def guardar(m):
+        formulas.append(m.group(0))
+        return f"MD2HTMLMATH{len(formulas) - 1}X"
+
+    return _RE_MATH.sub(guardar, texto_md), formulas
+
+
+def _restaurar_formulas(html_out, formulas):
+    for i, f in enumerate(formulas):
+        html_out = html_out.replace(f"MD2HTMLMATH{i}X", html.escape(f, quote=False))
+    return html_out
+
+
 def procesar_texto_md(texto_md):
     """Convierte Markdown a HTML básico usando la librería markdown"""
+    texto_md, formulas = _proteger_formulas(texto_md)
     try:
         html_out = markdown.markdown(texto_md, extensions=['extra'])
     except Exception:
@@ -77,6 +106,7 @@ def procesar_texto_md(texto_md):
         # el texto tal cual y el resto se genera igual.
         html_out = texto_md
 
+    html_out = _restaurar_formulas(html_out, formulas)
     html_out = _RE_IMG.sub(lambda m: _a_reproductor(m.group(0)), html_out)
 
     if html_out.startswith('<p>') and html_out.endswith('</p>') and html_out.count('<p>') == 1:
@@ -115,13 +145,19 @@ def parsear_preguntas(bloque_texto):
                 opciones_raw.append({'marca': marca, 'texto': texto})
             else:
                 if not buscando_opciones:
-                    if line.strip():
-                        enunciado_lines.append(line)
+                    # Las líneas en blanco se conservan: un bloque de código
+                    # (```) necesita sus propias líneas para no fundirse con
+                    # el párrafo del enunciado.
+                    enunciado_lines.append(line)
                 else:
                     if opciones_raw and line.strip():
                         opciones_raw[-1]['texto'] += " " + line.strip()
 
-        enunciado_final = "\n".join(enunciado_lines).strip()
+        # La primera línea va pegada al número; el resto suele ir sangrado
+        # bajo la pregunta. Se quita esa sangría común para que Markdown no
+        # lo tome por un bloque de código indentado.
+        primera, resto = (enunciado_lines[0], enunciado_lines[1:]) if enunciado_lines else ("", [])
+        enunciado_final = (primera + "\n" + textwrap.dedent("\n".join(resto))).strip()
         explicacion_final = " ".join(explicacion_lines).strip()
         correctas = [i for i, opt in enumerate(opciones_raw) if opt['marca'] == 'x']
 

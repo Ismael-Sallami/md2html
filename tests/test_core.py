@@ -61,22 +61,37 @@ def test_markdown_inside_an_option_survives(quiz):
     assert "<code>código</code>" in quiz
 
 
-def test_a_fenced_code_block_loses_its_fence(quiz):
-    """Asserted gap, so the README cannot claim more than the tool does.
+def test_a_fenced_code_block_in_the_statement_is_kept(quiz):
+    """A fence in the statement keeps its own lines, so it becomes a real block.
 
-    Options and statements are joined into a single line before Markdown runs,
-    and a fence needs its own lines. What comes out is inline <code> with the
-    language name inside it, never a <pre>. The README says to paste code as an
-    image for anything that has to look right.
+    Options are still joined into one line, so a fence or a table there stays
+    as plain text; the README says so.
     """
-    assert "<code>python" in quiz
-    assert "<pre>" not in quiz
+    assert '<pre><code class="language-python">print(&quot;Hola mundo&quot;)' in quiz
 
 
 def test_a_table_inside_an_option_stays_as_pipes(quiz):
-    """The same gap, seen from the other side: no <table> ever comes out."""
+    """Options are joined into one line, so a table there never becomes <table>."""
     assert "| Lenguaje | Sintaxis" in quiz
-    assert "<table>" not in quiz
+
+
+def test_latex_survives_markdown(tmp_path):
+    """Subscripts and backslashes inside $...$ must reach MathJax untouched."""
+    source = tmp_path / "math.md"
+    source.write_text(
+        "1. Si $G_{k+1} = R(G_k)$ y $L_k = G_k - E(G_{k+1})$, ¿cuánto vale $\\{a\\}$?\n\n"
+        "- (x) $x_1 * y_2$\n- ( ) Nada\n\n"
+        "> Porque $\\hat{G}_k = L_k + E(\\hat{G}_{k+1})$ y $$\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}$$\n",
+        encoding="utf-8",
+    )
+    html = convert(tmp_path / "out", source)
+    assert "$G_{k+1} = R(G_k)$" in html
+    assert "$L_k = G_k - E(G_{k+1})$" in html
+    assert "$\\{a\\}$" in html
+    assert "$x_1 * y_2$" in html
+    assert "$\\hat{G}_k = L_k + E(\\hat{G}_{k+1})$" in html
+    assert "$$\\begin{bmatrix} 1 &amp; 0 \\\\ 0 &amp; 1 \\end{bmatrix}$$" in html
+    assert "<em>" not in html
 
 
 def test_html_comments_become_sections_when_asked(tmp_path):

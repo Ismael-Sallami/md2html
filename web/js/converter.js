@@ -76,13 +76,29 @@
   }
 
   // --- procesar_texto_md (core.py) ---
+  // Fórmulas $...$ y $$...$$: se sacan antes de Markdown y se devuelven
+  // intactas, para que `G_{k+1}` no se vuelva cursiva ni se pierdan las barras.
+  const RE_MATH = /\$\$[\s\S]+?\$\$|(?<![\\$])\$(?!\$)[^$\n]+?(?<!\\)\$/g;
+
+  function escaparHtml(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
   function procesarTextoMd(textoMd) {
+    const formulas = [];
+    textoMd = textoMd.replace(RE_MATH, function (m) {
+      formulas.push(m);
+      return "MD2HTMLMATH" + (formulas.length - 1) + "X";
+    });
     let out;
     try {
       out = md().render(textoMd);
     } catch (e) {
       out = textoMd;
     }
+    formulas.forEach(function (f, i) {
+      out = out.split("MD2HTMLMATH" + i + "X").join(escaparHtml(f));
+    });
     out = out.replace(RE_IMG, aReproductor);
     out = out.trim();
     // Quitar el <p>...</p> único envolvente, igual que el Python.
@@ -138,7 +154,8 @@
           opcionesRaw.push({ marca: marca, texto: texto });
         } else {
           if (!buscandoOpciones) {
-            if (line.trim()) enunciadoLines.push(line);
+            // Se conservan las líneas en blanco: un bloque ``` necesita las suyas.
+            enunciadoLines.push(line);
           } else {
             if (opcionesRaw.length && line.trim()) {
               opcionesRaw[opcionesRaw.length - 1].texto += " " + line.trim();
@@ -147,7 +164,16 @@
         }
       }
 
-      const enunciadoFinal = enunciadoLines.join("\n").trim();
+      // Quitar la sangría común de las líneas bajo la pregunta (como textwrap.dedent).
+      const resto = enunciadoLines.slice(1);
+      const sangrias = resto
+        .filter((l) => l.trim())
+        .map((l) => l.match(/^[ \t]*/)[0].length);
+      const comun = sangrias.length ? Math.min.apply(null, sangrias) : 0;
+      const enunciadoFinal = [enunciadoLines[0] || ""]
+        .concat(resto.map((l) => l.slice(Math.min(comun, l.match(/^[ \t]*/)[0].length))))
+        .join("\n")
+        .trim();
       const explicacionFinal = explicacionLines.join(" ").trim();
       const correctas = [];
       opcionesRaw.forEach((opt, i) => {

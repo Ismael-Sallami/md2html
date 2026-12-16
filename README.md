@@ -150,10 +150,12 @@ the twelve themes resolving to a file that exists.
 - Splitting the window off from the conversion is what made the tool testable at all. It is
   the same code as before; it just no longer needs a screen to run.
 - **Limitations:**
-  - **Tables and code blocks do not survive.** Options are joined into a single line
-    before Markdown runs, and both need lines of their own. A table comes out as pipes and a
-    fenced block as inline `<code>`. Pasting them as an image is the way round it, and the
-    tests assert this too.
+  - **Tables and code blocks work in the statement, not in the options.** The statement keeps
+    its own lines, so a fenced block (```) or a table under the question renders as a real
+    `<pre>` or `<table>`. Options are joined into a single line before Markdown runs, so there
+    a table comes out as pipes; paste it as an image instead. The tests assert both.
+  - **Formulas are protected.** `$...$` and `$$...$$` are taken out before Markdown and put
+    back untouched, so subscripts like `G_{k+1}` and backslashes reach MathJax intact.
   - There is no command line: converting without the window means importing `core`.
   - The window, the theme names and the generated quizzes are in Spanish. They are what the
     reader sees, and the quizzes are for Spanish subjects.
