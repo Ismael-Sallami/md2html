@@ -209,6 +209,24 @@ def renderizar_bloque_preguntas(lista_preguntas, contador_inicial=1):
 
     return html_acumulado, idx
 
+REPASO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "repaso.html")
+
+
+def _con_modo_repaso(final_html):
+    """Añade el modo repaso de errores al final del <body>.
+
+    Va aparte de las plantillas para que los doce temas lo tengan igual sin
+    copiarlo doce veces. Guarda las preguntas falladas en el navegador y
+    permite hacer un test solo con ellas.
+    """
+    with open(REPASO_PATH, "r", encoding="utf-8") as f:
+        bloque = f.read()
+    if "</body>" in final_html:
+        i = final_html.rindex("</body>")
+        return final_html[:i] + bloque + final_html[i:]
+    return final_html + bloque
+
+
 def generar_html_final(archivo_md, archivo_html, extra_info_md, usar_secciones, shuffle, plantilla_custom=None):
     with open(archivo_md, 'r', encoding='utf-8') as f:
         contenido = f.read()
@@ -298,6 +316,7 @@ def generar_html_final(archivo_md, archivo_html, extra_info_md, usar_secciones, 
     final_html = final_html.replace("{{DESCRIPCION}}", desc)
     final_html = final_html.replace("{{LISTA_INFO}}", html_instrucciones)
     final_html = final_html.replace("{{PREGUNTAS_HTML}}", html_cuerpo)
+    final_html = _con_modo_repaso(final_html)
 
     with open(archivo_html, "w", encoding="utf-8") as f:
         f.write(final_html)

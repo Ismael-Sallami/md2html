@@ -147,3 +147,9 @@ def test_an_ordinary_image_is_left_alone(quiz):
     """Only those two keywords are special. Every other alt stays an image."""
     assert '<img alt="Diagrama" src="media/ugr-rojo.png" />' in quiz
     assert '<img alt="GitHub Logo"' in quiz
+
+
+def test_every_quiz_gets_the_error_review_mode(quiz):
+    # The review mode is injected once, inside <body>, whatever the theme.
+    assert quiz.count("md2html-errores::") == 1
+    assert quiz.index("md2html-errores::") < quiz.rindex("</body>")
